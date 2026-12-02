@@ -6,8 +6,8 @@ import {
   OnGatewayConnection,
   OnGatewayDisconnect,
 } from '@nestjs/websockets'
-import { timestamp } from 'rxjs'
 import {Server, Socket} from 'socket.io'
+import { ChatService } from './chat.service.js'
 
 interface Mensagem {
   user: string
@@ -23,11 +23,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server
 
-  private historico: Mensagem[] = []
+  constructor(private readonly chatService: ChatService) {}
 
   handleConnection(client: Socket) {
-      console.log(`Cliente conectado: ${client.id}`)
-      client.emit('histótico', this.historico)
+      client.emit('historico', this.chatService.listar())
   }
 
   handleDisconnect(client: Socket) {
@@ -36,15 +35,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @SubscribeMessage('send_message')
   handleMessage(
-    @MessageBody() payload: {user: string; message: string}
-  ) {
-    const novaMensagem: Mensagem = {
-      ...payload,
-      timestamp: new Date().toISOString()
-    }
-
-    this.historico.push(novaMensagem)
-    console.log(this.historico)
-    this.server.emit('new_message', novaMensagem)
+    @MessageBody() payload: { entidade: string; nome: string; mensagem: string },
+    ) {
+    const nova = this.chatService.adicionar(payload.entidade, payload.nome, payload.mensagem)
+    this.server.emit('new_message', nova)
   }
 }

@@ -6,38 +6,52 @@
 </head>
 <body>
     <h1>Chat WebSocket</h1>
+
     <input id="user" placeholder="Seu nome" />
+
+    <select id="entidade">
+        <option value="Vendedor">Vendedor</option>
+        <option value="Cliente">Cliente</option>
+        <option value="Financeiro">Financeiro</option>
+    </select>
+
     <input id="message" placeholder="Mensagem" />
     <button id="sendBtn">Enviar</button>
+
     <ul id="messages"></ul>
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
         const socket = io("http://localhost:3000")
         const user = document.querySelector('#user')
+        const entidade = document.querySelector('#entidade')
         const msg = document.querySelector('#message')
         const list = document.querySelector('#messages')
 
         document.querySelector('#sendBtn').onclick = () => {
+            if (!msg.value.trim()) return
+
             socket.emit('send_message', {
-                user: user.value || 'Anônimo',
-                message: msg.value
+                entidade: entidade.value,
+                nome: user.value || 'Anônimo',
+                mensagem: msg.value
             })
             msg.value = ''
         }
 
         function adicionarMensagem(data) {
             const li = document.createElement('li')
-            li.textContent = `[${data.timestamp}] ${data.user}: ${data.message}`
+            const hora = new Date(data.dataHora).toLocaleString('pt-BR')
+            li.textContent = `[${hora}] ${data.texto}`
             list.appendChild(li)
         }
 
-        socket.on('historico', mensagens => { 
+        socket.on('historico', mensagens => {
             list.innerHTML = ''
             mensagens.forEach(adicionarMensagem)
         })
 
-        socket.on('new_message', adicionarMensagem) 
+        socket.on('new_message', adicionarMensagem)
     </script>
 </body>
 </html>
